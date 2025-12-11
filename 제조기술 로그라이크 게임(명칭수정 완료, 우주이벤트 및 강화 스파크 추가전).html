@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <title>제조기술 로그라이크 게임</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { --bg:#0e0f13; --panel:#141720; --accent:#4dd0e1; --text:#e6edf3; --muted:#9fb0c3; --good:#7ee787; --warn:#ffdf6b; --bad:#ff7b72; --equip:#1c2a1f; --equipBorder:#2f5d3d; }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans KR",Segoe UI,Roboto,Arial,sans-serif}
+    header{padding:16px 20px;background:linear-gradient(90deg,#10131b,#0f1420);border-bottom:1px solid #1e2330}
+    header h1{margin:0;font-size:18px}
+    main{padding:16px;display:grid;gap:16px;grid-template-columns:1fr;max-width:1200px;margin:0 auto}
+    .card{background:var(--panel);border:1px solid #1e2330;border-radius:12px;overflow:hidden}
+    .card h2{margin:0;padding:12px 14px;font-size:16px;border-bottom:1px solid #1e2330;background:#141925;color:var(--accent)}
+    .section{padding:12px 14px}
+    .grid{display:grid;gap:8px}
+    .row{display:flex;gap:8px}.row>*{flex:1}
+    select,button{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2a3142;background:#0f1320;color:var(--text)}
+    button.primary{background:linear-gradient(180deg,#1d293a,#152033);border:1px solid #2d3a52}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    th,td{border:1px solid #2a3142;padding:6px 8px;text-align:left}
+    th{background:#131a27;color:var(--accent)}
+    .materials{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    .mat{border:1px solid #2a3142;border-radius:10px;padding:8px;background:#151a26}
+    .stats{font-size:12px;color:var(--muted)}
+    .pref{font-size:12px;color:#9fb0c3;margin-top:6px}
+    .inv{display:grid;gap:6px;max-height:240px;overflow:auto}
+    .inv-item{display:flex;justify-content:space-between;align-items:center;border:1px solid #2a3142;border-radius:10px;padding:8px;background:#121623;cursor:pointer}
+    .inv-item.active{outline:2px solid var(--accent)}
+    .inv-item.equipped{background:var(--equip);border-color:var(--equipBorder)}
+    .slots{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    .slot{border:1px dashed #2a3142;border-radius:10px;padding:8px;background:#121623}
+    .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .box{border:1px solid #2a3142;border-radius:10px;padding:8px;background:#121725}
+    .box label{font-size:12px;color:var(--muted);display:block}
+    .box .val{font-size:16px;font-weight:700;margin-top:2px}
+    .log{height:240px;overflow:auto;font-family:ui-monospace,Menlo,Consolas,"Noto Sans Mono",monospace;background:#0b0e16;border-top:1px solid #1e2330;padding:10px 12px;font-size:13px}
+    .line{margin:0 0 6px 0}.ok{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}.tiny{font-size:12px;color:var(--muted)}
+
+    /* 비행기 HUD (로그 아래 배치) */
+    .flight-hud{position:relative;height:120px;background:linear-gradient(180deg,#0b1020,#0a0e1a);border:1px solid #1e2330;border-radius:12px;overflow:hidden;margin-top:8px}
+    .plane-track{position:absolute;left:0;right:0;top:58px;height:2px;background:linear-gradient(90deg,transparent,#2a3a55,transparent)}
+    .plane{position:absolute;top:28px;left:-80px;display:flex;align-items:center;gap:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+    .plane-icon{font-size:26px;display:inline-block;transform:rotate(5deg)}
+    .trail{width:60px;height:4px;background:linear-gradient(90deg,rgba(77,208,225,.8),rgba(77,208,225,.0));border-radius:4px;opacity:.9}
+    .cloud{position:absolute;top:15px;width:140px;height:40px;background:radial-gradient(ellipse at 30% 60%,#dfe9f3 0%,#a9b7c8 60%,transparent 61%),radial-gradient(ellipse at 60% 50%,#dfe9f3 0%,#a9b7c8 60%,transparent 61%);opacity:.15;filter:blur(1px);animation:cloud 22s linear infinite}
+    .cloud.c2{top:36px;width:200px;left:20%;animation-duration:28s}
+    .cloud.c3{top:6px;width:110px;left:70%;animation-duration:30s}
+    @keyframes cloud{0%{transform:translateX(-10%)}100%{transform:translateX(110%)}}
+    .badge{position:absolute;left:12px;top:12px;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid #2a3142;background:#111624;color:#a9b4c0}
+    .badge.ok{border-color:#2c5034;color:#89d39b;background:#122117}
+    .badge.bad{border-color:#5a2c2c;color:#ffb1a9;background:#1c0f10}
+    .badge.warn{border-color:#5a4a2c;color:#ffe7a9;background:#1c170f}
+    .flying .plane{animation:fly 4.2s linear infinite}
+    @keyframes fly{0%{transform:translateX(-80px) translateY(0)}25%{transform:translateX(25%) translateY(-3px)}50%{transform:translateX(50%) translateY(2px)}75%{transform:translateX(75%) translateY(-2px)}100%{transform:translateX(110%) translateY(0)}}
+    .flying .trail{animation:trailPulse 1.2s ease-in-out infinite}
+    @keyframes trailPulse{0%,100%{opacity:.9;width:60px}50%{opacity:.5;width:36px}}
+    .effect{position:absolute;right:14px;top:18px;pointer-events:none}
+    .effect .burst{font-size:24px;opacity:0;transform:scale(.6)}
+    .effect.show .burst{animation:burst 1.2s ease forwards}
+    @keyframes burst{0%{opacity:0;transform:scale(.6) rotate(0)}15%{opacity:1;transform:scale(1.1) rotate(10deg)}60%{opacity:1;transform:scale(1) rotate(0)}100%{opacity:0;transform:scale(1.2) rotate(-10deg)}}
+    .shake{animation:shake .7s ease}
+    @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+    .boom{animation:boom .9s ease}
+    @keyframes boom{0%{filter:hue-rotate(0) brightness(1)}50%{filter:hue-rotate(-20deg) brightness(1.3)}100%{filter:hue-rotate(0) brightness(1)}}
+  
+    /* 강화 연출 효과 */
+    #enhance-card { transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.4s ease; }
+    .enhance-success { animation: enhance-success-anim 0.6s ease-out; }
+    .enhance-fail { animation: enhance-fail-anim 0.5s ease-in-out; }
+    .enhance-destroy { animation: enhance-destroy-anim 0.8s ease-in-out; }
+
+    @keyframes enhance-success-anim {
+      0% { box-shadow: 0 0 0px 0px var(--accent); transform: scale(1); }
+      50% { box-shadow: 0 0 25px 10px rgba(77, 208, 225, 0.7); transform: scale(1.03); }
+      100% { box-shadow: 0 0 0px 0px var(--accent); transform: scale(1); }
+    }
+    @keyframes enhance-fail-anim {
+      0%, 100% { transform: translateX(0); box-shadow: none; }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+      50% { box-shadow: 0 0 25px 10px rgba(255, 123, 114, 0.6); }
+    }
+    @keyframes enhance-destroy-anim {
+      0% { transform: rotate(0) scale(1); filter: none; }
+      15% { transform: rotate(-4deg) scale(1.05); }
+      30% { transform: rotate(4deg) scale(1.05); }
+      45%, 65%, 85% { transform: rotate(-2deg); }
+      55%, 75%, 95% { transform: rotate(2deg); }
+      100% { transform: rotate(0) scale(1); filter: grayscale(1) opacity(0.8); }
+      50% { box-shadow: 0 0 40px 15px rgba(200, 0, 0, 0.8); }
+    }
+  </style>
+</head>
+<body>
+  <header><h1>제조기술 로그라이크 게임</h1></header>
+
+  <main>
+    <!-- 상: 상점 -->
+    <section class="card">
+      <h2>상단 · 상점 · 재료 구매</h2>
+      <div class="section grid">
+        <div class="row">
+          <div class="box"><label>보유 자금</label><div class="val" id="money">₩0</div></div>
+          <div class="box"><label>평균 비행거리</label><div class="val" id="avgDist">0 km</div></div>
+          <div class="box"><label>최대 비행거리</label><div class="val" id="maxDist">0 km</div></div>
+          <div class="box"><label>보유 부품 수</label><div class="val" id="invCount">0</div></div>
+        </div>
+        <div class="materials" id="materials"></div>
+        <div class="tiny">각 재료 카드에 파트별 선호 보너스가 문장으로 표시됩니다.</div>
+      </div>
+    </section>
+
+    <!-- 중: 장착 -->
+    <section class="card">
+      <h2>중단 · 장착</h2>
+      <div class="section grid">
+        <div class="grid">
+          <h3 class="tiny" style="margin:0">인벤토리(아이템 클릭 → 아래 슬롯 버튼으로 장착)</h3>
+          <div id="inventory" class="inv"></div>
+        </div>
+        <div class="row">
+          <div class="slot"><label>머리</label><div class="val" id="equip-head">미장착</div><div class="row"><button data-equip-slot="head" class="primary">선택 아이템 장착</button><button data-unequip="head">해제</button></div></div>
+          <div class="slot"><label>몸체</label><div class="val" id="equip-body">미장착</div><div class="row"><button data-equip-slot="body" class="primary">선택 아이템 장착</button><button data-unequip="body">해제</button></div></div>
+          <div class="slot"><label>날개</label><div class="val" id="equip-wing">미장착</div><div class="row"><button data-equip-slot="wing" class="primary">선택 아이템 장착</button><button data-unequip="wing">해제</button></div></div>
+          <div class="slot"><label>꼬리</label><div class="val" id="equip-tail">미장착</div><div class="row"><button data-equip-slot="tail" class="primary">선택 아이템 장착</button><button data-unequip="tail">해제</button></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 중(2): 강화 -->
+    <section class="card" id="enhance-card">
+      <h2>중단 · 강화</h2>
+      <div class="section grid">
+        <div class="grid"><h3 class="tiny" style="margin:0">강화 대상 선택</h3><select id="enhance-select"></select></div>
+        <div class="row"><button id="enhance-btn" class="primary">강화 시도</button><button id="enhance10-btn">연속 10회</button></div>
+        <div class="tiny" id="enhance-info">강화 정보를 선택하세요.</div>
+        <div class="tiny">규칙: +0~+10 실패 패널티 없음 · +10~+20 실패 시 -1 · +20~+30 실패 시 -1~-3 · +30+ 실패 시 파괴.</div>
+      </div>
+    </section>
+
+    <!-- 하: 비행 컨트롤 + 로그 -->
+    <section class="card">
+      <h2>하단 · 비행 · 진행</h2>
+      <div class="section grid">
+        <div class="kpi">
+          <div class="box"><label>현재 구간</label><div class="val" id="leg">대기</div></div>
+          <div class="box"><label>누적 거리</label><div class="val" id="distance">0 km</div></div>
+          <div class="box"><label>총 무게</label><div class="val" id="totalWeight">0</div></div>
+          <div class="box"><label>평균 강도</label><div class="val" id="avgStrength">0</div></div>
+        </div>
+        <div class="row"><button class="primary" id="launch">비행 시작</button><button id="step" disabled>다음 스텝</button><button id="auto" disabled>자동 완료</button></div>
+      </div>
+      <div class="log" id="log"></div>
+    </section>
+
+    <!-- 비행기 HUD: 로그 바로 아래 -->
+    <div class="flight-hud" id="hud">
+      <div class="badge" id="hudBadge">대기</div>
+      <div class="plane" id="plane"><div class="trail"></div><div class="plane-icon">✈</div></div>
+      <div class="plane-track"></div>
+      <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+      <div class="effect" id="effect"><span class="burst" id="burst">🎉</span></div>
+    </div>
+
+    <!-- 구간 정보 표: 페이지 최하단 -->
+    <section class="card" id="legs-card">
+      <h2>구간 정보</h2>
+      <div class="section">
+        <table>
+          <thead><tr><th>구간</th><th>출발→도착</th><th>거리(km)</th><th>환경</th></tr></thead>
+          <tbody id="legsTable"></tbody>
+        </table>
+        <div class="tiny" id="routeInfo"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // 데이터/모델(생략 없이 포함)
+    const FIXED_LEGS = [
+      { from:"김포(GMP)", to:"제주(CJU)", km:450,  env:["해상","온난","습윤"] },
+      { from:"김포(GMP)", to:"도쿄(HND)", km:1183, env:["해상","온난","습윤"] },
+      { from:"김포(GMP)", to:"상하이(SHA)", km:865, env:["도시","온난","습윤"] },
+      { from:"김포(GMP)", to:"타이베이(TSA)", km:1471, env:["해상","고습","온난"] },
+      { from:"김포(GMP)", to:"파리(CDG)", km:8935, env:["장거리","한랭","중습"] },
+      { from:"김포(GMP)", to:"뉴욕(JFK)", km:11096, env:["장거리","한랭","해상"] },
+    ];
+    const SPACE_CHUNK = 10000;
+    const MATERIALS = {
+      wood:{ name:"나무", price:200, weight:0.6, strength:0.35, note:"가볍고 저렴, 강도 낮음." },
+      plastic:{ name:"플라스틱", price:350, weight:0.4, strength:0.45, note:"가벼움·저가, 구조 한계." },
+      iron:{ name:"철", price:600, weight:1.0, strength:0.75, note:"강하지만 무거움." },
+      duralumin:{ name:"두랄루민", price:900, weight:0.5, strength:0.85, note:"경량 Al 합금, 표준." },
+      cfrp:{ name:"CFRP(탄소섬유강화플라스틱)", price:1500, weight:0.35, strength:0.90, note:"비강도·강성 우수." },
+      titanium:{ name:"티타늄", price:1700, weight:0.65, strength:0.92, note:"고강도·내식·고온." },
+      az31b:{ name:"Mg AZ31B(마그네슘합금)", price:800, weight:0.30, strength:0.60, note:"초경량, 부식 취약." },
+      al_li:{ name:"Al-Li(알루미늄-리튬합금)", price:1100, weight:0.45, strength:0.88, note:"밀도↓ 강성↑." },
+      graphene_aero:{ name:"그래핀 에어로겔", price:1300, weight:0.10, strength:0.50, note:"초저밀도 보조층." },
+    };
+    const PREFERRED = {
+      head:{ titanium:{ strengthAdj:+0.03 }, cfrp:{ weightAdj:-0.02 } },
+      body:{ titanium:{ strengthAdj:+0.03 }, al_li:{ weightAdj:-0.02, strengthAdj:+0.01 } },
+      wing:{ cfrp:{ strengthAdj:+0.03, weightAdj:-0.02 }, duralumin:{ strengthAdj:+0.01 } },
+      tail:{ cfrp:{ weightAdj:-0.02 }, duralumin:{ strengthAdj:+0.01 } },
+    };
+    const ENV_EFFECTS = {
+      "해상": { failMul:1.05, breakMul:1.10, materialMods:{ az31b:{ breakMul:1.15 }, titanium:{ breakMul:0.90 }, cfrp:{ breakMul:0.95 } } },
+      "고습": { failMul:1.03, breakMul:1.07, materialMods:{ az31b:{ breakMul:1.10 }, titanium:{ breakMul:0.95 } } },
+      "한랭": { failMul:1.02, breakMul:1.05, materialMods:{ cfrp:{ breakMul:0.96 }, al_li:{ breakMul:0.97 } } },
+      "장거리": { failMul:1.05, breakMul:1.08, materialMods:{ titanium:{ breakMul:0.96 }, cfrp:{ breakMul:0.97 } } },
+      "우주": { failMul:1.00, breakMul:1.10, materialMods:{ graphene_aero:{ breakMul:0.95 }, titanium:{ breakMul:0.98 } } },
+    };
+    const MODEL = { basePerStepFail:0.05, weightFactor:0.12, maxPerStepFail:0.50, baseBreak:0.35, rewardPerKm:3, startMoney:2000 };
+    const state = { money:MODEL.startMoney, inventory:[], equip:{head:null,body:null,wing:null,tail:null}, legIndex:0, journey:{running:false,stageIndex:-1,distance:0}, stats:{runs:0,totalDist:0,maxDist:0}, nextId:1, selectedItemId:null, materialSerials:{} };
+
+    // 유틸
+    const el = id=>document.getElementById(id);
+    const round=(v,d=2)=>Number(v.toFixed(d));
+    const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+    const fmtCur=v=>"₩"+v.toLocaleString();
+    const log=(html,cls="")=>{const p=document.createElement("div");p.className="line "+cls;p.innerHTML=html;el("log").appendChild(p);el("log").scrollTop=el("log").scrollHeight;}
+
+    // 강화 연출 함수
+    function playEnhanceEffect(type) {
+      const card = el('enhance-card');
+      let cls, duration;
+      if (type === 'success') {
+        cls = 'enhance-success';
+        duration = 600;
+      } else if (type === 'fail') {
+        cls = 'enhance-fail';
+        duration = 500;
+      } else if (type === 'destroy') {
+        cls = 'enhance-destroy';
+        duration = 800;
+      } else {
+        return;
+      }
+
+      card.classList.remove('enhance-success', 'enhance-fail', 'enhance-destroy');
+      void card.offsetWidth; // DOM 리플로우 강제
+
+      card.classList.add(cls);
+      setTimeout(() => card.classList.remove(cls), duration);
+    }
+    
+    // HUD 컨트롤
+    const hud=document.querySelectorAll("#hud")[0]; // 첫 번째 HUD 인스턴스
+    const badge=document.getElementById("hudBadge");
+    const effectEl=document.getElementById("effect");
+    const burst=document.getElementById("burst");
+    function setBadge(text, cls){ badge.textContent=text; badge.className="badge "+(cls||""); }
+    function startFlying(){ hud.classList.add("flying"); setBadge("비행 중",""); }
+    function stopFlying(){ hud.classList.remove("flying"); }
+    function playEffect(type){
+      effectEl.classList.remove("show"); void effectEl.offsetWidth;
+      if(type==="success"){ burst.textContent="🎉"; effectEl.classList.add("show"); hud.classList.add("boom"); setTimeout(()=>hud.classList.remove("boom"),900); setBadge("성공","ok"); }
+      else if(type==="crash"){ burst.textContent="💥"; effectEl.classList.add("show"); hud.classList.add("shake"); setTimeout(()=>hud.classList.remove("shake"),700); setBadge("추락","bad"); }
+      else if(type==="break"){ burst.textContent="⚠"; effectEl.classList.add("show"); hud.classList.add("shake"); setTimeout(()=>hud.classList.remove("shake"),700); setBadge("파손","warn"); }
+      setTimeout(()=>effectEl.classList.remove("show"),1200);
+    }
+
+    // 선호 문장
+    function preferredSentences(matKey){
+      const parts=[]; Object.entries(PREFERRED).forEach(([part,map])=>{ const b=map[matKey]; if(!b) return;
+        const arr=[]; if(b.weightAdj) arr.push(`무게 ${b.weightAdj>0?"+":""}${b.weightAdj}`); if(b.strengthAdj) arr.push(`강도 ${b.strengthAdj>0?"+":""}${b.strengthAdj}`);
+        parts.push(({head:"머리",body:"몸체",wing:"날개",tail:"꼬리"})[part]+": "+arr.join(" · "));
+      }); return parts.length?`선호 보너스 → ${parts.join(" / ")}`:"선호 보너스 없음";
+    }
+
+    // 상점
+    function buildShop(){
+      const root=el("materials"); root.innerHTML="";
+      Object.entries(MATERIALS).forEach(([key,m])=>{
+        const d=document.createElement("div"); d.className="mat";
+        d.innerHTML=`<header><h3>${m.name}</h3><span class="pill">${fmtCur(m.price)}</span></header>
+          <div class="stats">무게 ${m.weight} · 강도 ${m.strength.toFixed(2)}</div>
+          <div class="stats">${m.note}</div>
+          <div class="pref">${preferredSentences(key)}</div>
+          <div class="row" style="margin-top:6px"><button class="primary" data-buy="${key}">구매</button></div>`;
+        root.appendChild(d);
+      });
+      root.querySelectorAll("button[data-buy]").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+          const key=btn.getAttribute("data-buy"); const price=MATERIALS[key].price;
+          if(state.money<price){ log(`자금 부족: ${fmtCur(price)} 필요.`,"bad"); return; }
+          state.money-=price; const base=MATERIALS[key].name; const n=(state.materialSerials[key]=(state.materialSerials[key]||0)+1);
+          const label=`${base}(${n})`; state.inventory.push({id:state.nextId++,matKey:key,level:0,label});
+          log(`${label} 구매 → 인벤토리 추가.`,"ok"); refresh();
+        });
+      });
+    }
+
+    // 인벤토리/장착
+    function renderInventory(){
+      const inv=el("inventory"); inv.innerHTML="";
+      const equipped=new Set(Object.values(state.equip).filter(Boolean));
+      state.inventory.forEach(it=>{
+        const m=MATERIALS[it.matKey]; const div=document.createElement("div");
+        const isSel=state.selectedItemId===it.id; const isEq=equipped.has(it.id);
+        const eqPart=isEq?["head","body","wing","tail"].find(pk=>state.equip[pk]===it.id):null;
+        div.className="inv-item"+(isSel?" active":"")+(isEq?" equipped":"");
+        div.title=isEq?`장착 중: ${partName(eqPart)}`:"미장착";
+        div.innerHTML=`<div>${it.label} <span class="tiny">+${it.level}</span></div><div class="tiny">무게 ${m.weight} · 강도 ${m.strength.toFixed(2)}</div>`;
+        div.addEventListener("click",()=>{ state.selectedItemId=it.id; renderInventory(); renderEnhanceSelect(); const sel=el("enhance-select"); sel.value=String(it.id); sel.dispatchEvent(new Event("change",{bubbles:true})); });
+        inv.appendChild(div);
+      });
+      el("invCount").textContent=state.inventory.length;
+    }
+    function partName(k){ return ({head:"머리",body:"몸체",wing:"날개",tail:"꼬리"})[k]||k; }
+    document.addEventListener("click",(e)=>{
+      const eb=e.target.closest("button[data-equip-slot]");
+      if(eb){
+        const part=eb.getAttribute("data-equip-slot");
+        if(!state.selectedItemId){ log("먼저 인벤토리에서 아이템을 선택하세요.","warn"); return; }
+        const already=["head","body","wing","tail"].find(pk=>state.equip[pk]===state.selectedItemId);
+        if(already){ log(`중복 장착 불가: 현재 ${partName(already)}에 장착 중.`,"bad"); return; }
+        const it=state.inventory.find(x=>x.id===state.selectedItemId);
+        if(!it){ log("선택 아이템 없음.","warn"); return; }
+        state.equip[part]=it.id; log(`${partName(part)}에 ${it.label} 장착.`,"ok");
+        refreshEquipViews(); renderInventory(); return;
+      }
+      const ub=e.target.closest("button[data-unequip]");
+      if(ub){
+        const part=ub.getAttribute("data-unequip");
+        if(state.equip[part]==null){ log(`${partName(part)}: 미장착`,"warn"); return; }
+        state.equip[part]=null; log(`${partName(part)} 장착 해제.`,"muted");
+        refreshEquipViews(); renderInventory();
+      }
+    });
+    function refreshEquipViews(){
+      ["head","body","wing","tail"].forEach(k=>{
+        const id=state.equip[k];
+        if(!id){ el(`equip-${k}`).textContent="미장착"; return; }
+        const it=state.inventory.find(x=>x.id===id);
+        if(!it){ el(`equip-${k}`).textContent="미장착"; return; }
+        el(`equip-${k}`).textContent=`${it.label} +${it.level}`;
+      });
+      refreshKPI();
+    }
+
+    // 강화
+    function enhanceSuccessRate(level){ if(level<10)return 0.85-0.03*level; if(level<20)return 0.58-0.028*(level-10); if(level<30)return 0.30-0.02*(level-20); if(level<40)return 0.10-0.01*(level-30); return 0.01; }
+    function enhanceCost(basePrice,level){ return Math.floor(basePrice*Math.pow(1.2,level)); }
+    function enhancePenalty(level){ if(level<10)return{type:"none"}; if(level<20)return{type:"downgrade",min:1,max:1}; if(level<30)return{type:"downgrade",min:1,max:3}; return{type:"destroy"}; }
+    function renderEnhanceSelect(){
+      const sel=el("enhance-select"); const prev=sel.value?parseInt(sel.value):null;
+      let html=`<option value="">강화 대상 선택</option>`;
+      for(const it of state.inventory){ html+=`<option value="${it.id}">${it.id}: ${it.label} +${it.level}</option>`; }
+      sel.innerHTML=html; if(prev && state.inventory.some(x=>x.id===prev)) sel.value=String(prev); else sel.value="";
+      sel.onchange=null; sel.addEventListener("change", onEnhanceChange);
+    }
+    function onEnhanceChange(e){ const id=parseInt(e.target.value||"0"); if(!id){ el("enhance-info").textContent="강화 정보를 선택하세요."; return; } selectEnhance(id); }
+    function selectEnhance(id){
+      const it=state.inventory.find(x=>x.id===id); if(!it){ el("enhance-info").textContent="대상을 찾을 수 없습니다."; return; }
+      const m=MATERIALS[it.matKey]; const rate=enhanceSuccessRate(it.level); const cost=enhanceCost(m.price,it.level); const pen=enhancePenalty(it.level);
+      el("enhance-info").innerHTML=`${it.label} +${it.level} → +${it.level+1} 시도<br/>성공확률: ${(rate*100).toFixed(1)}% · 비용: ${fmtCur(cost)}<br/>실패 패널티: ${pen.type==="none"?"없음":pen.type==="destroy"?"파괴":"단계 -"+pen.min+(pen.max&&pen.max>pen.min?`~-${pen.max}`:"")}`;
+      el("enhance-select").value=String(id);
+    }
+    el("enhance-btn").onclick=()=>{ const id=parseInt(el("enhance-select").value||"0"); if(!id||!state.inventory.some(x=>x.id===id)){ log("강화 대상을 선택하세요.","warn"); return; } tryEnhance(id,1); };
+    el("enhance10-btn").onclick=()=>{ const id=parseInt(el("enhance-select").value||"0"); if(!id||!state.inventory.some(x=>x.id===id)){ log("강화 대상을 선택하세요.","warn"); return; } tryEnhance(id,10); };
+    function tryEnhance(id,times){
+      const it=state.inventory.find(x=>x.id===id); if(!it){ log("대상을 찾을 수 없습니다.","warn"); return; }
+      const m=MATERIALS[it.matKey];
+      for(let i=0;i<times;i++){
+        const rate=enhanceSuccessRate(it.level); const cost=enhanceCost(m.price,it.level);
+        if(state.money<cost){ log(`자금 부족: 강화 비용 ${fmtCur(cost)} 필요.`,"bad"); break; }
+        state.money-=cost;
+        if(Math.random()<rate){
+          it.level+=1; log(`${it.label} 강화 성공 → +${it.level}.`,"ok");
+          playEnhanceEffect('success');
+        }
+        else{
+          const pen=enhancePenalty(it.level);
+          if(pen.type==="downgrade"){
+            const loss=pen.min===pen.max?pen.min:(Math.floor(Math.random()*(pen.max-pen.min+1))+pen.min); it.level=Math.max(0,it.level-loss);
+            log(`${it.label} 강화 실패 → 단계 -${loss}, 현재 +${it.level}.`,"warn");
+            playEnhanceEffect('fail');
+          }
+          else if(pen.type==="destroy"){
+            ["head","body","wing","tail"].forEach(k=>{ if(state.equip[k]===id) state.equip[k]=null; });
+            const idx=state.inventory.findIndex(x=>x.id===id); state.inventory.splice(idx,1);
+            log(`${it.label} 강화 실패 → 부품 파괴.`,"bad");
+            playEnhanceEffect('destroy');
+            break;
+          }
+          else{
+            log(`${it.label} 강화 실패(패널티 없음).`,"warn");
+            playEnhanceEffect('fail');
+          }
+        }
+      }
+      refresh(); if(state.inventory.some(x=>x.id===id)) selectEnhance(id);
+    }
+
+    // 확률 및 경로
+    function activeEnvTags(){ if(state.legIndex<FIXED_LEGS.length) return FIXED_LEGS[state.legIndex].env; return ["우주"]; }
+    function envMultipliersFor(matKey){ const tags=activeEnvTags(); let failMul=1,breakMul=1; tags.forEach(tag=>{ const e=ENV_EFFECTS[tag]; if(!e) return; failMul*=(e.failMul||1); breakMul*=(e.breakMul||1); if(e.materialMods?.[matKey]){ const m=e.materialMods[matKey]; if(m.failMul) failMul*=m.failMul; if(m.breakMul) breakMul*=m.breakMul; } }); return { failMul, breakMul, tags }; }
+    function effectiveStatsFromEquip(){
+      let totalW=0; let strengths=[];
+      for(const part of ["head","body","wing","tail"]){
+        const id=state.equip[part]; if(!id) return null;
+        const it=state.inventory.find(x=>x.id===id); if(!it) return null;
+        const base=MATERIALS[it.matKey]; let w=base.weight; let str=clamp(base.strength + it.level*0.003,0,1);
+        const pref=PREFERRED[part]?.[it.matKey]; if(pref?.weightAdj) w=Math.max(0.05,w+pref.weightAdj); if(pref?.strengthAdj) str=clamp(str+pref.strengthAdj,0,1);
+        totalW+=w; strengths.push(str);
+      }
+      return { totalW, avgStr: strengths.reduce((a,b)=>a+b,0)/strengths.length };
+    }
+    function computePerStepFail(totalWeight,mul){ return Math.min(0.50, Math.max(0, (0.05 + 0.12*(totalWeight - 2.0)) * (mul||1))); }
+    function breakProbability(strength,mul){ return Math.min(1, Math.max(0, 0.35 * (1 - strength) * (mul||1))); }
+    function segmentKm(){ let km=0; if(state.legIndex<FIXED_LEGS.length) km=FIXED_LEGS[state.legIndex].km; else km=SPACE_CHUNK*(state.legIndex-FIXED_LEGS.length+1); return km/4; }
+    function legLabel(){ if(state.legIndex<FIXED_LEGS.length){ const L=FIXED_LEGS[state.legIndex]; return `${L.from} → ${L.to} (${L.km}km)`; } const n=state.legIndex-FIXED_LEGS.length+1; return `우주 구간 ${n} (+${SPACE_CHUNK}km)`; }
+
+    // 표
+    function renderLegsTable(){
+      const tbody=el("legsTable"); tbody.innerHTML="";
+      FIXED_LEGS.forEach((leg,i)=>{ const tr=document.createElement("tr"); tr.innerHTML=`<td>${i+1}</td><td>${leg.from} → ${leg.to}</td><td>${leg.km}</td><td>${leg.env.join(", ")}</td>`; tbody.appendChild(tr); });
+      const tr=document.createElement("tr"); tr.innerHTML=`<td>∞</td><td>우주(무한)</td><td>+${SPACE_CHUNK}/구간</td><td>우주(진공·저온·복사)</td>`; tbody.appendChild(tr);
+      el("routeInfo").textContent=`현재 구간: ${legLabel()} · 환경: ${activeEnvTags().join(", ")}`;
+    }
+
+    // 비행
+    el("launch").addEventListener("click",()=>{
+      const eff=effectiveStatsFromEquip(); if(!eff){ log("머리/몸체/날개/꼬리 모두 장착해야 이륙할 수 있습니다.","warn"); return; }
+      state.journey.running=true; state.journey.stageIndex=-1; state.journey.distance=0;
+      el("step").disabled=false; el("auto").disabled=false; startFlying();
+      log(`이륙! 현재 구간: ${legLabel()} | 환경: ${activeEnvTags().join(", ")}`,"ok");
+      refreshKPI();
+      // 로그 아래 HUD가 보이도록 스크롤 유도
+      document.getElementById("hud").scrollIntoView({behavior:"smooth",block:"start"});
+    });
+    el("step").addEventListener("click", stepFlight);
+    el("auto").addEventListener("click", async()=>{ el("auto").disabled=true; while(state.journey.running){ stepFlight(); await new Promise(r=>setTimeout(r,420)); } });
+
+    function stepFlight(){
+      if(!state.journey.running) return;
+      const idx=state.journey.stageIndex+1; if(idx>=4) return;
+      const parts=["head","body","wing","tail"]; const stageName=({head:"머리",body:"몸체",wing:"날개",tail:"꼬리"})[parts[idx]];
+      const eff=effectiveStatsFromEquip(); if(!eff){ log("장착 불완전.","warn"); endFlight(false); return; }
+      const { totalW }=eff;
+      const curId=state.equip[parts[idx]];
+      const curIt=state.inventory.find(x=>x.id===curId);
+      const envMul=envMultipliersFor(curIt?.matKey);
+
+      // 추락 판정
+      const perFail=computePerStepFail(totalW, envMul.failMul);
+      const r1=Math.random();
+      log(`스텝[${stageName}] 추락: 실패율 ${(perFail*100).toFixed(1)}%, 주사위 ${r1.toFixed(3)} · 환경 ${envMul.tags.join("/")}`, r1<perFail?"bad":"ok");
+      if(r1<perFail){ settleRun(false,"추락"); destroyAllEquipped("추락으로 기체 손실, 장착 부품 전량 파괴"); stopFlying(); playEffect("crash"); return; }
+
+      // 파손 판정
+      const base=MATERIALS[curIt.matKey]; const pref=PREFERRED[parts[idx]]?.[curIt.matKey];
+      let str=Math.min(1, Math.max(0, base.strength + curIt.level*0.003 + (pref?.strengthAdj||0)));
+      const breakP=breakProbability(str, envMul.breakMul); const r2=Math.random();
+      log(`스텝[${stageName}] 파손: 파손율 ${(breakP*100).toFixed(1)}%, 주사위 ${r2.toFixed(3)} · 재료 ${curIt.label}+${curIt.level}`, r2<breakP?"warn":"ok");
+      if(r2<breakP){ settleRun(false,"파손"); destroyEquippedPart(parts[idx],"파손 부위 부품 파괴"); stopFlying(); playEffect("break"); return; }
+
+      // 성공 진행
+      state.journey.stageIndex=idx; state.journey.distance+=segmentKm(); refreshKPI();
+      log(`스텝[${stageName}] 성공 → 누적 ${Math.floor(state.journey.distance)}km`,"ok");
+
+      // 구간 완주
+      if(state.journey.stageIndex===3){
+        const reward=Math.floor(state.journey.distance*MODEL.rewardPerKm);
+        state.money+=reward;
+        log(`구간 완주 보상: ${fmtCur(reward)} (누적 ${Math.floor(state.journey.distance)}km)`,"ok");
+        state.legIndex+=1; state.journey.stageIndex=-1;
+        playEffect("success");
+        log(`다음 구간: ${legLabel()} | 환경: ${activeEnvTags().join(", ")}`,"muted");
+        refresh();
+      }
+    }
+
+    // 파괴/정산
+    function destroyAllEquipped(reason){
+      ["head","body","wing","tail"].forEach(k=>{ const id=state.equip[k]; if(!id) return; const idx=state.inventory.findIndex(x=>x.id===id); if(idx>=0) state.inventory.splice(idx,1); state.equip[k]=null; });
+      log(`${reason}. 모든 장착 부품 제거됨. 재구매 및 재장착 필요.`,"bad"); refresh();
+    }
+    function destroyEquippedPart(part,reason){
+      const id=state.equip[part]; if(!id){ refresh(); return; }
+      const idx=state.inventory.findIndex(x=>x.id===id);
+      if(idx>=0) state.inventory.splice(idx,1);
+      state.equip[part]=null;
+      log(`${reason}: ${partName(part)} 부품 제거됨.`,"warn");
+      refresh();
+    }
+    function settleRun(success,why){
+      const reward=Math.floor(state.journey.distance*MODEL.rewardPerKm);
+      state.money+=reward;
+      log(`${why}! 누적 ${Math.floor(state.journey.distance)}km, 보상 ${fmtCur(reward)} 지급.`, success?"ok":"warn");
+      state.stats.runs+=1; state.stats.totalDist+=state.journey.distance; state.stats.maxDist=Math.max(state.stats.maxDist,state.journey.distance);
+      el("avgDist").textContent=`${Math.floor(state.stats.totalDist/state.stats.runs)} km`;
+      el("maxDist").textContent=`${Math.floor(state.stats.maxDist)} km`;
+      endFlight(success);
+    }
+    function endFlight(success){ state.journey.running=false; el("step").disabled=true; el("auto").disabled=true; }
+
+    // KPI/표/리프레시
+    function refreshKPI(){
+      el("money").textContent=fmtCur(state.money);
+      el("distance").textContent=`${Math.floor(state.journey.distance)} km`;
+      el("leg").textContent=legLabel();
+      const eff=effectiveStatsFromEquip();
+      if(!eff){ el("totalWeight").textContent="0"; el("avgStrength").textContent="0"; setBadge("대기",""); return; }
+      el("totalWeight").textContent=round(eff.totalW,2); el("avgStrength").textContent=round(eff.avgStr,2);
+    }
+    function renderLegsTable(){
+      const tbody=el("legsTable"); tbody.innerHTML="";
+      FIXED_LEGS.forEach((leg,i)=>{ const tr=document.createElement("tr"); tr.innerHTML=`<td>${i+1}</td><td>${leg.from} → ${leg.to}</td><td>${leg.km}</td><td>${leg.env.join(", ")}</td>`; tbody.appendChild(tr); });
+      const tr=document.createElement("tr"); tr.innerHTML=`<td>∞</td><td>우주(무한)</td><td>+${SPACE_CHUNK}/구간</td><td>우주(진공·저온·복사)</td>`; tbody.appendChild(tr);
+      el("routeInfo").textContent=`현재 구간: ${legLabel()} · 환경: ${activeEnvTags().join(", ")}`;
+    }
+    function refresh(){ buildShop(); renderInventory(); renderLegsTable(); refreshEquipViews(); renderEnhanceSelect();
+      el("avgDist").textContent=`${Math.floor(state.stats.runs?state.stats.totalDist/state.stats.runs:0)} km`;
+      el("maxDist").textContent=`${Math.floor(state.stats.maxDist)} km`;
+    }
+
+    // 시작
+    refresh();
+  </script>
+</body>
+</html>
